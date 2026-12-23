@@ -1,0 +1,16 @@
+# ==============================================================================
+# CT 130: Redis 7 ACL Template (used by setup-redis-broker.sh to generate users.acl)
+# Zero shared `default` user; every service gets strict key prefix & channel scope
+# without @admin or @dangerous commands (FLUSHALL, CONFIG, KEYS, SHUTDOWN, etc.).
+# Namespaces: auth:* (CT 116), core:* (CT 118), orch:* (CT 131), sia:* (CT 126), bank:* (CT 127).
+# ==============================================================================
+
+user default off -@all
+user healthcheck on >CHANGE_ME_REDIS_HEALTH_PASSWORD -@all +ping +hello +auth +quit
+user ctf_admin on >CHANGE_ME_REDIS_ADMIN_PASSWORD ~* &* +@all
+
+user auth_svc on >CHANGE_ME_REDIS_AUTH_PASSWORD ~auth:* &auth:* -@all +@read +@write +@keyspace +@transaction -@admin -@dangerous +eval +evalsha +script|load +script|exists +ping +hello +auth +quit +select +client|setname +client|getname +client|setinfo +client|id
+user core_backend on >CHANGE_ME_REDIS_CORE_PASSWORD ~core:* &core:* -@all +@read +@write +@keyspace +@transaction -@admin -@dangerous +eval +evalsha +script|load +script|exists +ping +hello +auth +quit +select +client|setname +client|getname +client|setinfo +client|id
+user proxmox_orch on >CHANGE_ME_REDIS_ORCH_PASSWORD ~orch:* &orch:* -@all +@read +@write +@keyspace +@transaction -@admin -@dangerous +eval +evalsha +script|load +script|exists +ping +hello +auth +quit +select +client|setname +client|getname +client|setinfo +client|id
+user sia_svc on >CHANGE_ME_REDIS_SIA_PASSWORD ~sia:* &sia:* -@all +@read +@write +@keyspace +@transaction -@admin -@dangerous +eval +evalsha +script|load +script|exists +ping +hello +auth +quit +select +client|setname +client|getname +client|setinfo +client|id
+user bank_svc on >CHANGE_ME_REDIS_BANK_PASSWORD ~bank:* &bank:* -@all +@read +@write +@keyspace +@transaction -@admin -@dangerous +eval +evalsha +script|load +script|exists +ping +hello +auth +quit +select +client|setname +client|getname +client|setinfo +client|id

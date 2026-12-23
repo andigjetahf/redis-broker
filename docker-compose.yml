@@ -1,0 +1,48 @@
+# ==============================================================================
+# CT 130: Dedicated Redis 7 Broker (192.168.200.19:6379)
+# Zero-Trust Configuration:
+# - Default user disabled (`off`)
+# - Per-service least-privilege ACLs loaded from users.acl
+# - Protected by UFW + DOCKER-USER IP allowlist (NO access from CT 119 or CT 115)
+# ==============================================================================
+
+services:
+  redis-broker:
+    image: redis:7-alpine
+    container_name: ctf_redis_broker
+    restart: unless-stopped
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    security_opt:
+      - no-new-privileges:true
+    # Drop all Linux capabilities, keeping only the minimal set needed by redis-alpine entrypoint (UID 999) on /data
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID
+      - DAC_OVERRIDE
+    ports:
+      - "6379:6379"
+    env_file: .env
+    environment:
+      REDIS_HEALTH_PASSWORD: ${REDIS_HEALTH_PASSWORD}
+    volumes:
+      - ./redis.conf:/usr/local/etc/redis/redis.conf:ro
+      - ./users.acl:/usr/local/etc/redis/users.acl:ro
+      - redis_data:/data
+    healthcheck:
+      # Pass healthcheck password via env var instead of CLI arg so it is never exposed in `ps` / docker inspect output
+      test:
+        [
+          "CMD-SHELL",
+          "REDISCLI_AUTH=\"$$REDIS_HEALTH_PASSWORD\" redis-cli --user healthcheck ping | grep -q PONG"
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 512m
+    pids_limit: 128
+
+volumes:
+  redis_data:
